@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: presenza
+      POSTGRES_USER: presenza
+      POSTGRES_PASSWORD: presenza
+    ports:
+      - "5433:5432"  # 5432 is taken by another local project's container
+    volumes:
+      - presenza_pgdata:/var/lib/postgresql/data
+
+volumes:
+  presenza_pgdata:

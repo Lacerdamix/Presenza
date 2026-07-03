@@ -6,12 +6,12 @@
 
 **Architecture:** API-first Django REST Framework backend. Hosts authenticate with JWT (SimpleJWT). Events and Guests are host-scoped resources. Guests register through a public token-based invite endpoint (no auth). Facial handling is isolated behind a small `faces` module so the heavy `face_recognition` dependency is mockable in tests; at registration we require that a face is detectable and store its encoding for future check-in matching (out of scope here).
 
-**Tech Stack:** Python 3.11+, Django 5, Django REST Framework, djangorestframework-simplejwt, dj-database-url, Pillow, face_recognition (dlib). SQLite for dev/tests, PostgreSQL in production via `DATABASE_URL`.
+**Tech Stack:** Python 3.11+, Django 5, Django REST Framework, djangorestframework-simplejwt, dj-database-url, python-dotenv, Pillow, face_recognition (dlib). PostgreSQL for dev/test/prod (local Postgres via `docker-compose.yml`, connection from a gitignored `.env`); SQLite only as a no-container fallback.
 
 ## Global Constraints
 
 - Python 3.11+, Django 5.x, Django REST Framework 3.15+.
-- Database: SQLite locally and in tests; PostgreSQL in production, selected via the `DATABASE_URL` env var (dj-database-url). No hardcoded DB credentials.
+- Database: PostgreSQL for dev, test, and prod, selected via the `DATABASE_URL` env var (dj-database-url), loaded from a gitignored `.env` (python-dotenv). Local Postgres runs from `docker-compose.yml` (published on host port 5433). SQLite remains the in-code fallback only when no `DATABASE_URL` is set. No hardcoded DB credentials in source.
 - All host-owned endpoints require JWT auth and are scoped to `request.user` — a host can never see or modify another host's events/guests.
 - The guest invite/registration endpoints (`/api/invite/<token>/...`) are public (no auth) and identified solely by the guest's unique `invite_token` (UUID4).
 - Facial logic lives only in `core/faces.py`. No other module imports `face_recognition` directly. This keeps `face_recognition` mockable and swappable (DeepFace later).
@@ -58,8 +58,11 @@ djangorestframework>=3.15
 djangorestframework-simplejwt>=5.3
 dj-database-url>=2.1
 psycopg2-binary>=2.9
+python-dotenv>=1.0
 Pillow>=10.0
 ```
+
+> Local Postgres runs from `docker-compose.yml` (`postgres:16-alpine`, host port 5433). Copy `.env.example` → `.env` (gitignored) with `DATABASE_URL=postgres://presenza:presenza@localhost:5433/presenza`; `settings.py` loads it via `load_dotenv`. Start it with `docker compose up -d` before running the app or tests.
 
 > The facial backend (`face_recognition`, which builds `dlib` and needs `cmake` + a C++ toolchain) is deliberately NOT in `requirements.txt`. It is imported guardedly by `core/faces.py` (Task 4) and every test mocks it, so the whole suite runs without it. Install it only when enabling real facial detection in deployment: `brew install cmake && pip install face_recognition` (macOS) / `apt-get install cmake build-essential && pip install face_recognition` (Linux).
 
@@ -82,8 +85,11 @@ Edit `presenza/settings.py`. Replace/add these blocks:
 import os
 from pathlib import Path
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")  # DATABASE_URL etc. from gitignored .env
+
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-key-change-me-in-production")  # >=32 bytes so SimpleJWT stays quiet in tests
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
