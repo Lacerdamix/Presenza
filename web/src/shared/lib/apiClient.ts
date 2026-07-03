@@ -3,20 +3,32 @@ import type { ApiError } from "../types/apiError";
 
 interface RequestOptions {
   method?: string;
-  json?: unknown;         // JSON body
-  body?: BodyInit;        // raw body (e.g. FormData) — takes precedence over json
-  auth?: boolean;         // default true
-  onAuthFail?: () => void; // injectable for tests; defaults to redirectToLogin
+  json?: unknown;
+  body?: BodyInit;
+  auth?: boolean;
+  onAuthFail?: () => void;
 }
 
 function redirectToLogin(): void {
   window.location.assign("/login");
 }
 
+function networkError(): ApiError {
+  return { status: 0, data: "network" };
+}
+
+async function safeFetch(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(path, init);
+  } catch {
+    throw networkError();
+  }
+}
+
 async function refreshAccessToken(): Promise<boolean> {
   const refresh = tokenStorage.getRefresh();
   if (!refresh) return false;
-  const res = await fetch("/api/auth/token/refresh/", {
+  const res = await safeFetch("/api/auth/token/refresh/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refresh }),
@@ -44,23 +56,22 @@ function buildInit(options: RequestOptions): RequestInit {
 
 async function parse<T>(res: Response): Promise<T> {
   const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  if (!text) return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return text as T;
+  }
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const auth = options.auth ?? true;
-  let res: Response;
-  try {
-    res = await fetch(path, buildInit(options));
-  } catch {
-    const err: ApiError = { status: 0, data: "network" };
-    throw err;
-  }
+  let res = await safeFetch(path, buildInit(options));
 
   if (res.status === 401 && auth) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      res = await fetch(path, buildInit(options)); // retry once
+      res = await safeFetch(path, buildInit(options)); // retry once
     } else {
       tokenStorage.clear();
       (options.onAuthFail ?? redirectToLogin)();

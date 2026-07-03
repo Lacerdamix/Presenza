@@ -54,3 +54,30 @@ test("clears tokens and throws when refresh fails", async () => {
   expect(tokenStorage.getAccess()).toBeNull();
   expect(redirect).toHaveBeenCalledOnce();
 });
+
+test("network drop during the retry surfaces ApiError{status:0}", async () => {
+  tokenStorage.setTokens("stale", "refresh-1");
+  server.use(
+    http.get("/api/ping/", ({ request }) => {
+      const auth = request.headers.get("authorization");
+      if (auth === "Bearer stale") return new HttpResponse(null, { status: 401 });
+      return HttpResponse.error();
+    }),
+    http.post("/api/auth/token/refresh/", () => HttpResponse.json({ access: "fresh" })),
+  );
+  await expect(apiRequest("/api/ping/")).rejects.toSatisfy(
+    (e: unknown) => isApiError(e) && e.status === 0,
+  );
+});
+
+test("network drop during refresh surfaces ApiError{0} and keeps tokens", async () => {
+  tokenStorage.setTokens("stale", "refresh-1");
+  server.use(
+    http.get("/api/ping/", () => new HttpResponse(null, { status: 401 })),
+    http.post("/api/auth/token/refresh/", () => HttpResponse.error()),
+  );
+  await expect(apiRequest("/api/ping/")).rejects.toSatisfy(
+    (e: unknown) => isApiError(e) && e.status === 0,
+  );
+  expect(tokenStorage.getAccess()).toBe("stale");
+});
