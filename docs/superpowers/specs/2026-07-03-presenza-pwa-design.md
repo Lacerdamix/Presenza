@@ -68,23 +68,75 @@ Rotas e responsabilidades:
 - Backend: adicionar **WhiteNoise** (assets com hash) + uma **view catch-all** que retorna o `index.html` do build para rotas que não começam com `/api`, `/admin` ou `/media`.
 - Em dev o front roda com Vite; essa mudança de serving só afeta prod.
 
-## Estrutura de arquivos (web/)
+## Arquitetura (modular)
 
-- `web/src/api/` — `client.ts` (fetch + tokens + refresh), `auth.ts`, `events.ts`, `guests.ts`, `invite.ts` (funções + hooks).
-- `web/src/auth/` — `AuthContext.tsx`, storage de token, rota protegida.
-- `web/src/pages/host/` — `Login`, `Register`, `EventsList`, `EventDetail`.
-- `web/src/pages/invite/` — `InvitePage` (view + form + sucesso/erros).
-- `web/src/components/` — compartilhados (`CameraCapture`, `GuestRow`, `StatusBadge`, etc.).
-- `web/src/router.tsx`, `web/src/main.tsx`, `web/src/App.tsx`.
-- `web/vite.config.ts` (proxy dev + plugin PWA), manifest + ícones.
+Organização por módulo de domínio, cada um com suas próprias `pages`, `components`, `hooks`, `api` e `types`. Estrutura pensada para escalar para dezenas de módulos sem diretórios enormes.
 
-Cada unidade com uma responsabilidade clara: o `client.ts` isola auth/refresh; os módulos de recurso isolam os endpoints; `CameraCapture` isola toda a lógica de webcam (mockável no teste).
+```
+web/src/
+  modules/
+    auth/      # Login, Register, useAuth, api/auth, types
+    events/    # EventsList, EventDetail, hooks, api/events, types
+    guests/    # GuestRow, aprovar/rejeitar, hooks, api/guests, types
+    invite/    # InvitePage, CameraCapture, useCamera, api/invite, types
+  shared/
+    components/  # Skeletons, Toast host, StatusBadge, Button, EmptyState, ErrorState
+    hooks/       # useClipboard, useWhatsApp (reutilizáveis entre módulos)
+    lib/         # apiClient (fetch + Bearer + refresh), queryClient, queryKeys
+    types/       # Pagination<T>, ApiError e tipos transversais
+    utils/       # buildInviteMessage, mapApiError (status -> mensagem amigável)
+  layouts/       # HostLayout, PublicLayout (usam <Outlet/>)
+  router.tsx  main.tsx  App.tsx
+  vite.config.ts   # proxy dev (/api, /media) + vite-plugin-pwa
+```
+
+`apiClient` isola toda a lógica de auth/refresh — nenhum outro arquivo a conhece. `useCamera` isola toda a lógica de webcam; `CameraCapture` só consome o hook. Cada componente com uma responsabilidade; presentação, lógica e acesso à API separados.
+
+## Regras de implementação (obrigatórias)
+
+**Qualidade de código**
+- TypeScript em modo `strict`; proibido `any`.
+- Composição sobre componentes gigantes; cada componente com uma única responsabilidade; DRY; SOLID quando aplicável.
+- Componentes pequenos (evitar acima de ~200 linhas); sempre separar apresentação, lógica e acesso à API.
+- Sem código morto, sem `TODO`, sem arquivos parcialmente implementados; todo código entregue funcional. Nomes descritivos; comentários só quando agregam.
+
+**API**
+- Um único `apiClient` que: anexa `Authorization: Bearer`; renova o access token em 401; repete a requisição original **uma única vez**; limpa tokens se o refresh falhar e redireciona para `/login`. Nenhum outro arquivo conhece a lógica de auth.
+
+**React Query**
+- Arquivo exclusivo `queryKeys.ts`. Nunca usar strings de cache espalhadas; sempre `invalidateQueries(queryKeys...)`.
+
+**Hooks**
+- Toda lógica reutilizável em hooks (`useCamera`, `useClipboard`, `useWhatsApp`, `useAuth`). Componentes apenas renderizam interface.
+
+**Tipagem**
+- Arquivos de tipos separados por recurso (`Event`, `Guest`, `Invite`, `Pagination<T>`, `LoginRequest`, `LoginResponse`). Não misturar interfaces dentro de componentes.
+
+**Layouts**
+- Layouts reutilizáveis `HostLayout` e `PublicLayout` usando `<Outlet/>`.
+
+**Interface**
+- Skeletons no carregamento; Toasts para sucesso/erro; estados de loading, empty e error em todas as telas.
+
+**Webcam**
+- Toda a captura dentro de `useCamera()`; `CameraCapture` só consome. Suporta: abrir câmera, capturar, refazer foto, cancelar.
+
+**WhatsApp**
+- Geração da mensagem de convite isolada em `buildInviteMessage()`; nunca concatenar mensagem direto no componente.
+
+**Tratamento de erros**
+- Helper único `mapApiError` padroniza respostas em mensagens amigáveis, cobrindo 400, 401, 403, 404, 409, 422, 500 e erro de rede.
+
+**PWA**
+- `vite-plugin-pwa` com `autoUpdate`; cache **apenas** do app-shell; **não** cachear `/api` nem armazenar respostas autenticadas.
 
 ## Testes
 
-- **Vitest + RTL** para componentes e lógica; **MSW** para mockar a API (login, listas paginadas, aprovar, invite, register com 200/400/409/503).
-- `CameraCapture`: `navigator.mediaDevices.getUserMedia` mockado; verifica captura → blob → callback de envio.
-- Fluxos-chave testados: login+refresh em 401, criar evento, aprovar convidado atualiza a lista, cadastro do convidado com cada código de resposta.
+- **Vitest + React Testing Library + MSW**. Cobertura mínima dos fluxos críticos:
+  - login; refresh de token (401 → refresh → repete); refresh inválido (limpa tokens → `/login`);
+  - criar evento; aprovar convidado (atualiza a lista); rejeitar convidado;
+  - cadastro do convidado com cada código de resposta (200/400/409/503);
+  - câmera (`getUserMedia` mockado: capturar → blob → callback); erros da API e erro de rede via `mapApiError`.
 
 ## Fora de escopo (planos futuros)
 
