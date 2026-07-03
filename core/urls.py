@@ -7,9 +7,6 @@ router = DefaultRouter()
 router.register("events", views.EventViewSet, basename="event")
 
 guest_list = views.GuestViewSet.as_view({"get": "list", "post": "create"})
-guest_detail = views.GuestViewSet.as_view(
-    {"get": "retrieve", "patch": "partial_update", "delete": "destroy"}
-)
 guest_approve = views.GuestViewSet.as_view({"post": "approve"})
 guest_reject = views.GuestViewSet.as_view({"post": "reject"})
 
@@ -23,7 +20,6 @@ urlpatterns += router.urls
 
 urlpatterns += [
     path("events/<int:event_id>/guests/", guest_list),
-    path("events/<int:event_id>/guests/<int:pk>/", guest_detail),
 ]
 
 urlpatterns += [
