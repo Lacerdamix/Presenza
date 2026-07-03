@@ -1,6 +1,16 @@
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, permissions, viewsets
-from .serializers import HostRegisterSerializer, EventSerializer, GuestSerializer
+from rest_framework import status as http_status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from . import faces
+from .serializers import (
+    HostRegisterSerializer,
+    EventSerializer,
+    GuestSerializer,
+    GuestRegistrationSerializer,
+)
 from .models import Event, Guest
 
 
@@ -34,3 +44,46 @@ class GuestViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(event=self.get_event())
+
+
+class InviteDetailView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, token):
+        guest = get_object_or_404(Guest, invite_token=token)
+        return Response({
+            "event_name": guest.event.name,
+            "event_type": guest.event.event_type,
+            "guest_name": guest.name,
+            "status": guest.status,
+        })
+
+
+class InviteRegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, token):
+        guest = get_object_or_404(Guest, invite_token=token)
+        if guest.status in (Guest.Status.APPROVED, Guest.Status.REJECTED):
+            return Response(
+                {"detail": "Cadastro já finalizado pelo anfitrião."},
+                status=http_status.HTTP_409_CONFLICT,
+            )
+        serializer = GuestRegistrationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        photo = serializer.validated_data["photo"]
+        encoding = faces.extract_encoding(photo.read())
+        if encoding is None:
+            return Response(
+                {"detail": "Nenhum rosto detectado na foto."},
+                status=http_status.HTTP_400_BAD_REQUEST,
+            )
+        photo.seek(0)
+        guest.registered_name = serializer.validated_data["registered_name"]
+        guest.num_companions = serializer.validated_data["num_companions"]
+        guest.photo = photo
+        guest.face_encoding = encoding
+        guest.status = Guest.Status.REGISTERED
+        guest.registered_at = timezone.now()
+        guest.save()
+        return Response({"status": guest.status})

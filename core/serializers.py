@@ -36,3 +36,9 @@ class GuestSerializer(serializers.ModelSerializer):
 
     def get_invite_url(self, obj):
         return f"{settings.INVITE_BASE_URL}/{obj.invite_token}"
+
+
+class GuestRegistrationSerializer(serializers.Serializer):
+    registered_name = serializers.CharField(max_length=200)
+    num_companions = serializers.IntegerField(min_value=0, default=0)
+    photo = serializers.ImageField()

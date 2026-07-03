@@ -23,3 +23,8 @@ urlpatterns += [
     path("events/<int:event_id>/guests/", guest_list),
     path("events/<int:event_id>/guests/<int:pk>/", guest_detail),
 ]
+
+urlpatterns += [
+    path("invite/<uuid:token>/", views.InviteDetailView.as_view()),
+    path("invite/<uuid:token>/register/", views.InviteRegisterView.as_view()),
+]
