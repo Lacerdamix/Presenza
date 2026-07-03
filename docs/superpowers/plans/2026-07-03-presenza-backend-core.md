@@ -84,7 +84,7 @@ from pathlib import Path
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-key-change-me")
+SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-key-change-me-in-production")  # >=32 bytes so SimpleJWT stays quiet in tests
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
 
