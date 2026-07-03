@@ -14,6 +14,15 @@ class AuthTests(APITestCase):
         self.assertNotIn("password", resp.data)
         self.assertTrue(User.objects.filter(username="ana").exists())
 
+    def test_register_rejects_weak_password(self):
+        resp = self.client.post(
+            "/api/auth/register/",
+            {"username": "weakuser", "email": "weak@x.com", "password": "password"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(User.objects.filter(username="weakuser").exists())
+
     def test_login_returns_jwt(self):
         User.objects.create_user(username="ana", password="s3cret-pass")
         resp = self.client.post(

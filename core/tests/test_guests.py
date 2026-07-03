@@ -37,5 +37,5 @@ class GuestCreateTests(APITestCase):
         self.client.force_authenticate(self.ana)
         resp = self.client.get(f"/api/events/{self.event.id}/guests/?status=registered")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(len(resp.data), 1)
-        self.assertEqual(resp.data[0]["name"], "B")
+        self.assertEqual(resp.data["count"], 1)
+        self.assertEqual(resp.data["results"][0]["name"], "B")

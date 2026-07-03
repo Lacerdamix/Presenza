@@ -27,9 +27,16 @@ class EventTests(APITestCase):
         self.auth(self.ana)
         resp = self.client.get("/api/events/")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(len(resp.data), 1)
-        self.assertEqual(resp.data[0]["name"], "Ana")
+        self.assertEqual(resp.data["count"], 1)
+        self.assertEqual(resp.data["results"][0]["name"], "Ana")
 
     def test_requires_auth(self):
         resp = self.client.get("/api/events/")
         self.assertEqual(resp.status_code, 401)
+
+    def test_cannot_retrieve_others_event(self):
+        from core.models import Event
+        event = Event.objects.create(host=self.ana, name="Ana", event_type="party")
+        self.auth(self.bob)
+        resp = self.client.get(f"/api/events/{event.id}/")
+        self.assertEqual(resp.status_code, 404)

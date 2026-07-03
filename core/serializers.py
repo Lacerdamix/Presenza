@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password as dj_validate_password
 from rest_framework import serializers
 from .models import Event, Guest
 
@@ -10,6 +11,10 @@ class HostRegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("id", "username", "email", "password")
+
+    def validate_password(self, value):
+        dj_validate_password(value)
+        return value
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
@@ -40,5 +45,5 @@ class GuestSerializer(serializers.ModelSerializer):
 
 class GuestRegistrationSerializer(serializers.Serializer):
     registered_name = serializers.CharField(max_length=200)
-    num_companions = serializers.IntegerField(min_value=0, default=0)
+    num_companions = serializers.IntegerField(min_value=0, max_value=20, default=0)
     photo = serializers.ImageField()

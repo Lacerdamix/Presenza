@@ -24,7 +24,7 @@ class EventViewSet(viewsets.ModelViewSet):
     serializer_class = EventSerializer
 
     def get_queryset(self):
-        return Event.objects.filter(host=self.request.user)
+        return Event.objects.filter(host=self.request.user).order_by("id")
 
     def perform_create(self, serializer):
         serializer.save(host=self.request.user)
@@ -39,7 +39,7 @@ class GuestViewSet(viewsets.ModelViewSet):
         )
 
     def get_queryset(self):
-        qs = Guest.objects.filter(event=self.get_event())
+        qs = Guest.objects.filter(event=self.get_event()).order_by("id")
         status = self.request.query_params.get("status")
         return qs.filter(status=status) if status else qs
 
@@ -89,7 +89,13 @@ class InviteRegisterView(APIView):
         serializer = GuestRegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         photo = serializer.validated_data["photo"]
-        encoding = faces.extract_encoding(photo.read())
+        try:
+            encoding = faces.extract_encoding(photo.read())
+        except RuntimeError:
+            return Response(
+                {"detail": "Cadastro temporariamente indisponível. Tente novamente em instantes."},
+                status=http_status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         if encoding is None:
             return Response(
                 {"detail": "Nenhum rosto detectado na foto."},

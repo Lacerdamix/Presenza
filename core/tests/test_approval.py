@@ -35,3 +35,10 @@ class ApprovalTests(APITestCase):
         self.assertEqual(resp.status_code, 404)
         self.guest.refresh_from_db()
         self.assertEqual(self.guest.status, "registered")
+
+    def test_non_owner_cannot_reject(self):
+        self.client.force_authenticate(self.bob)
+        resp = self.client.post(self.url("reject"))
+        self.assertEqual(resp.status_code, 404)
+        self.guest.refresh_from_db()
+        self.assertEqual(self.guest.status, "registered")
