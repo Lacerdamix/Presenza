@@ -59,21 +59,20 @@ djangorestframework-simplejwt>=5.3
 dj-database-url>=2.1
 psycopg2-binary>=2.9
 Pillow>=10.0
-face_recognition>=1.3
 ```
 
-- [ ] **Step 2: Install deps and scaffold the project**
+> The facial backend (`face_recognition`, which builds `dlib` and needs `cmake` + a C++ toolchain) is deliberately NOT in `requirements.txt`. It is imported guardedly by `core/faces.py` (Task 4) and every test mocks it, so the whole suite runs without it. Install it only when enabling real facial detection in deployment: `brew install cmake && pip install face_recognition` (macOS) / `apt-get install cmake build-essential && pip install face_recognition` (Linux).
+
+- [ ] **Step 2: Create the venv (Python 3.13), install deps, scaffold**
 
 Run:
 ```bash
-python -m venv .venv && . .venv/bin/activate
+python3.13 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 django-admin startproject presenza .
 python manage.py startapp core
 ```
-Expected: `manage.py`, `presenza/`, and `core/` created with no errors.
-
-> Note: `face_recognition` pulls in `dlib`, which needs `cmake` and a C++ toolchain. If install fails, install `cmake` first (`brew install cmake` on macOS / `apt-get install cmake build-essential` on Linux) then re-run. This heavy dep is only imported by `core/faces.py` (Task 4).
+Expected: `manage.py`, `presenza/`, and `core/` created with no errors. Use `python3.13` explicitly — the machine's default `python3` is 3.9, which cannot run Django 5. All later steps run inside this activated venv.
 
 - [ ] **Step 3: Configure settings**
 
@@ -627,15 +626,24 @@ Create `core/faces.py`:
 
 ```python
 import io
-import face_recognition
+
+try:
+    import face_recognition
+except ImportError:  # facial backend optional in dev/test (see requirements.txt note)
+    face_recognition = None
 
 
 def extract_encoding(image_bytes):
     """Return the 128-float encoding of the first face, or None.
 
     None means: no detectable face or an undecodable image. Callers should
-    treat None as a rejected registration.
+    treat None as a rejected registration. Raises RuntimeError if the facial
+    backend is not installed (a deployment misconfiguration, not a bad photo).
     """
+    if face_recognition is None:
+        raise RuntimeError(
+            "Facial backend not installed. Run: pip install face_recognition"
+        )
     try:
         image = face_recognition.load_image_file(io.BytesIO(image_bytes))
         encodings = face_recognition.face_encodings(image)
