@@ -36,6 +36,16 @@ Dois modelos em desenho — decisão final fica para depois, com base em quem é
 
 Em ambos os modelos, o disparo automático via WhatsApp API é a alavanca de monetização mais clara, pois tem custo direto (tarifação por mensagem da própria API).
 
+## Stack tecnológica
+
+- **Frontend**: React como PWA (service worker + manifest, instalável no celular), consumindo a API do Django REST. Escolhido pensando na futura migração para app nativo (React Native), reaproveitando conceitos e a mesma API.
+- **Backend**: Django + Django REST Framework, API-first — a mesma API atende o PWA hoje e o app nativo no futuro.
+- **Banco de dados**: PostgreSQL.
+- **Reconhecimento facial**: biblioteca open-source rodando no próprio Django (`face_recognition`, baseada em dlib) — roda bem em CPU, sem depender de GPU nem de custo por chamada a terceiros, e mantém o dado biométrico dentro da própria infra (relevante para LGPD). Alternativa mais pesada para o futuro, se precisar de mais precisão: DeepFace.
+- **WhatsApp**: Meta Cloud API oficial, usada apenas no modo de disparo automático (recurso pago). Os modos de link individual e link de grupo não dependem de nenhuma integração de WhatsApp — são só geração de link.
+- **Hospedagem**: VPS na Hostinger.
+- **Armazenamento de fotos**: disco local do VPS para o MVP; migrar para storage tipo S3-compatible só se o volume de fotos justificar.
+
 ## Fora de escopo (por enquanto)
 
 - Check-in automatizado no dia do evento (câmera na portaria reconhecendo rostos em tempo real). Fica como visão futura — a foto facial cadastrada serve de base para isso, mas o reconhecimento ao vivo não é requisito do MVP.
