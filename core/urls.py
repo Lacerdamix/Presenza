@@ -6,6 +6,11 @@ from . import views
 router = DefaultRouter()
 router.register("events", views.EventViewSet, basename="event")
 
+guest_list = views.GuestViewSet.as_view({"get": "list", "post": "create"})
+guest_detail = views.GuestViewSet.as_view(
+    {"get": "retrieve", "patch": "partial_update", "delete": "destroy"}
+)
+
 urlpatterns = [
     path("auth/register/", views.HostRegisterView.as_view()),
     path("auth/token/", TokenObtainPairView.as_view()),
@@ -13,3 +18,8 @@ urlpatterns = [
 ]
 
 urlpatterns += router.urls
+
+urlpatterns += [
+    path("events/<int:event_id>/guests/", guest_list),
+    path("events/<int:event_id>/guests/<int:pk>/", guest_detail),
+]

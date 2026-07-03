@@ -1,6 +1,7 @@
+from django.conf import settings
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models import Event
+from .models import Event, Guest
 
 
 class HostRegisterSerializer(serializers.ModelSerializer):
@@ -19,3 +20,19 @@ class EventSerializer(serializers.ModelSerializer):
         model = Event
         fields = ("id", "name", "event_type", "date", "created_at")
         read_only_fields = ("id", "created_at")
+
+
+class GuestSerializer(serializers.ModelSerializer):
+    invite_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Guest
+        fields = (
+            "id", "name", "phone", "status", "invite_token", "invite_url",
+            "num_companions", "registered_at", "created_at",
+        )
+        read_only_fields = ("id", "status", "invite_token", "num_companions",
+                            "registered_at", "created_at")
+
+    def get_invite_url(self, obj):
+        return f"{settings.INVITE_BASE_URL}/{obj.invite_token}"
