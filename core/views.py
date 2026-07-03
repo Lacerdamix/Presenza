@@ -2,6 +2,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, viewsets
 from rest_framework import status as http_status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from . import faces
@@ -44,6 +45,22 @@ class GuestViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(event=self.get_event())
+
+    def _set_status(self, request, new_status):
+        guest = get_object_or_404(
+            Guest, pk=self.kwargs["pk"], event=self.get_event()
+        )
+        guest.status = new_status
+        guest.save(update_fields=["status"])
+        return Response({"status": guest.status})
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, event_id=None, pk=None):
+        return self._set_status(request, Guest.Status.APPROVED)
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, event_id=None, pk=None):
+        return self._set_status(request, Guest.Status.REJECTED)
 
 
 class InviteDetailView(APIView):
