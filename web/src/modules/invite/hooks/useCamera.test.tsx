@@ -21,3 +21,16 @@ test("start sets a friendly error when permission is denied", async () => {
   await waitFor(() => expect(result.current.error).toMatch(/c[âa]mera/i));
   expect(result.current.ready).toBe(false);
 });
+
+test("start releases the previous stream before acquiring a new one", async () => {
+  const trackA = { stop: vi.fn() };
+  const trackB = { stop: vi.fn() };
+  const streamA = { getTracks: () => [trackA] } as unknown as MediaStream;
+  const streamB = { getTracks: () => [trackB] } as unknown as MediaStream;
+  const getUserMedia = vi.fn().mockResolvedValueOnce(streamA).mockResolvedValueOnce(streamB);
+  Object.assign(navigator, { mediaDevices: { getUserMedia } });
+  const { result } = renderHook(() => useCamera());
+  await act(async () => { await result.current.start(); });
+  await act(async () => { await result.current.start(); });
+  expect(trackA.stop).toHaveBeenCalled();
+});

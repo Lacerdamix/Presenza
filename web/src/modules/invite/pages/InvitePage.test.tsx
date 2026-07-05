@@ -65,3 +65,25 @@ test("already-finalized invite is gated", async () => {
   renderInvite();
   await waitFor(() => expect(screen.getByText(/j[áa] foi finalizado/i)).toBeInTheDocument());
 });
+
+test("register 409 shows the already-finalized message", async () => {
+  server.use(
+    http.get("/api/invite/tok/", () => HttpResponse.json({ event_name: "Ana", event_type: "party", guest_name: "Carlos", status: "invited" })),
+    http.post("/api/invite/tok/register/", () => HttpResponse.json({ detail: "x" }, { status: 409 })),
+  );
+  renderInvite();
+  await screen.findByText("Ana");
+  await fillAndSubmit();
+  await waitFor(() => expect(screen.getByText(/j[áa] foi finalizado/i)).toBeInTheDocument());
+});
+
+test("register 503 shows the temporarily-unavailable message", async () => {
+  server.use(
+    http.get("/api/invite/tok/", () => HttpResponse.json({ event_name: "Ana", event_type: "party", guest_name: "Carlos", status: "invited" })),
+    http.post("/api/invite/tok/register/", () => HttpResponse.json({ detail: "x" }, { status: 503 })),
+  );
+  renderInvite();
+  await screen.findByText("Ana");
+  await fillAndSubmit();
+  await waitFor(() => expect(screen.getByText(/indispon[íi]vel/i)).toBeInTheDocument());
+});

@@ -17,6 +17,7 @@ export function useCamera(): UseCamera {
 
   const start = useCallback(async (): Promise<void> => {
     setError(null);
+    streamRef.current?.getTracks().forEach((t) => t.stop()); // release any prior stream before re-acquiring
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
       streamRef.current = stream;
