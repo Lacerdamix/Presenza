@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { Button } from "../../../shared/components/Button";
 import { toast } from "../../../shared/components/toast";
@@ -33,6 +33,7 @@ export function LoginPage() {
       <input aria-label="Senha" type="password" className="rounded border p-2" value={password}
         onChange={(e) => setPassword(e.target.value)} />
       <Button type="submit" disabled={loading}>{loading ? "Entrando…" : "Entrar"}</Button>
+      <Link to="/register">Criar conta</Link>
     </form>
   );
 }

@@ -23,7 +23,7 @@ test("approve invalidates the guest list so it refetches", async () => {
     http.post("/api/events/1/guests/5/approve/", () => HttpResponse.json({ status: "approved" })),
   );
   const { result } = renderHook(
-    () => ({ list: useGuestsList(1), approve: useApproveGuest(1) }), { wrapper });
+    () => ({ list: useGuestsList(1, undefined, 1), approve: useApproveGuest(1) }), { wrapper });
   await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
   await act(async () => { await result.current.approve.mutateAsync(5); });
   await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(2));

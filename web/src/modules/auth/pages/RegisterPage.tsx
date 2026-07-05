@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { authApi } from "../api/authApi";
 import { Button } from "../../../shared/components/Button";
 import { toast } from "../../../shared/components/toast";
@@ -34,6 +34,7 @@ export function RegisterPage() {
       <input aria-label="Senha" type="password" className="rounded border p-2" value={form.password}
         onChange={(e) => setForm({ ...form, password: e.target.value })} />
       <Button type="submit" disabled={loading}>{loading ? "Criando…" : "Criar conta"}</Button>
+      <Link to="/login">Já tenho conta</Link>
     </form>
   );
 }

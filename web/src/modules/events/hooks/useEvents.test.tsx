@@ -18,7 +18,7 @@ test("useEventsList returns the paginated results array", async () => {
         results: [{ id: 1, name: "Ana", event_type: "party", date: null, created_at: "x" }] }),
     ),
   );
-  const { result } = renderHook(() => useEventsList(), { wrapper });
+  const { result } = renderHook(() => useEventsList(1), { wrapper });
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(result.current.data?.results[0].name).toBe("Ana");
 });

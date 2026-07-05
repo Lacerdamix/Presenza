@@ -3,10 +3,10 @@ import { guestsApi } from "../api/guestsApi";
 import { queryKeys } from "../../../shared/lib/queryKeys";
 import type { CreateGuestInput } from "../types";
 
-export function useGuestsList(eventId: number, status?: string) {
+export function useGuestsList(eventId: number, status: string | undefined, page: number) {
   return useQuery({
-    queryKey: queryKeys.guests.list(eventId, status),
-    queryFn: () => guestsApi.list(eventId, status),
+    queryKey: queryKeys.guests.list(eventId, status, page),
+    queryFn: () => guestsApi.list(eventId, status, page),
   });
 }
 

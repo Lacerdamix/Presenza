@@ -17,7 +17,7 @@ export default defineConfig({
         theme_color: "#0f172a",
         display: "standalone",
         start_url: "/",
-        icons: [],
+        icons: [{ src: "/favicon.svg", sizes: "any", type: "image/svg+xml" }],
       },
     }),
   ],

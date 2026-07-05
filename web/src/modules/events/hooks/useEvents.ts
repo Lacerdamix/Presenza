@@ -3,8 +3,8 @@ import { eventsApi } from "../api/eventsApi";
 import { queryKeys } from "../../../shared/lib/queryKeys";
 import type { CreateEventInput } from "../types";
 
-export function useEventsList() {
-  return useQuery({ queryKey: queryKeys.events.all, queryFn: eventsApi.list });
+export function useEventsList(page: number) {
+  return useQuery({ queryKey: queryKeys.events.list(page), queryFn: () => eventsApi.list(page) });
 }
 
 export function useEvent(id: number) {
@@ -15,6 +15,6 @@ export function useCreateEvent() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateEventInput) => eventsApi.create(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.events.all }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.events.lists }),
   });
 }

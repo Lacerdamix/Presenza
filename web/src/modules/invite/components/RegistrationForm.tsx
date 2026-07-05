@@ -26,7 +26,7 @@ export function RegistrationForm({ onSubmit, submitting }: {
       <input aria-label="Seu nome" className="rounded border p-2" value={name}
         onChange={(e) => setName(e.target.value)} required />
       <input aria-label="Acompanhantes" type="number" min={0} max={20} className="rounded border p-2"
-        value={companions} onChange={(e) => setCompanions(Number(e.target.value))} />
+        value={companions} onChange={(e) => setCompanions(Number(e.target.value) || 0)} />
       <CameraCapture onCapture={setPhoto} />
       <Button type="submit" disabled={submitting || !photo}>
         {submitting ? "Enviando…" : "Confirmar presença"}

@@ -31,6 +31,17 @@ test("registered guest shows approve/reject and approving calls the API", async 
   await waitFor(() => expect(approved).toBe(true));
 });
 
+test("registered guest reject calls the reject endpoint", async () => {
+  let rejected = false;
+  server.use(
+    http.post("/api/events/1/guests/5/reject/", () => { rejected = true; return HttpResponse.json({ status: "rejected" }); }),
+    http.get("/api/events/1/guests/", () => HttpResponse.json({ count: 0, next: null, previous: null, results: [] })),
+  );
+  renderRow(base);
+  await userEvent.click(screen.getByRole("button", { name: "Rejeitar" }));
+  await waitFor(() => expect(rejected).toBe(true));
+});
+
 test("approved guest hides approve/reject buttons", () => {
   renderRow({ ...base, status: "approved" });
   expect(screen.queryByRole("button", { name: "Aprovar" })).not.toBeInTheDocument();

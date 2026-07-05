@@ -10,7 +10,7 @@ export function CameraCapture({ onCapture }: { onCapture: (blob: Blob | null) =>
 
   async function onShoot(): Promise<void> {
     const blob = await capture();
-    if (blob) { setPreview(URL.createObjectURL(blob)); onCapture(blob); }
+    if (blob) { setPreview(URL.createObjectURL(blob)); onCapture(blob); stop(); }
   }
   function retake(): void { setPreview(null); onCapture(null); void start(); }
 
