@@ -57,6 +57,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -131,6 +132,20 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Built SPA (produced by `npm run build` in web/) served by WhiteNoise/SpaView.
+SPA_DIR = BASE_DIR / "web" / "dist"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [SPA_DIR / "assets"] if (SPA_DIR / "assets").exists() else []
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+# Vite's build emits root-relative asset URLs (e.g. /assets/foo.js, not
+# /static/assets/foo.js), so WhiteNoise must also serve SPA_DIR directly at
+# the root — otherwise those requests fall through to the SPA catch-all
+# below and get index.html back instead of the JS/CSS bundle.
+WHITENOISE_ROOT = SPA_DIR
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
