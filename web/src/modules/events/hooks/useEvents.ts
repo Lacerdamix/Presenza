@@ -1,10 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { eventsApi } from "../api/eventsApi";
 import { queryKeys } from "../../../shared/lib/queryKeys";
 import type { CreateEventInput } from "../types";
 
 export function useEventsList(page: number) {
-  return useQuery({ queryKey: queryKeys.events.list(page), queryFn: () => eventsApi.list(page) });
+  return useQuery({
+    queryKey: queryKeys.events.list(page),
+    queryFn: () => eventsApi.list(page),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useEvent(id: number) {

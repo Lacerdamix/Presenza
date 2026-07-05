@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { guestsApi } from "../api/guestsApi";
 import { queryKeys } from "../../../shared/lib/queryKeys";
 import type { CreateGuestInput } from "../types";
@@ -7,6 +7,7 @@ export function useGuestsList(eventId: number, status: string | undefined, page:
   return useQuery({
     queryKey: queryKeys.guests.list(eventId, status, page),
     queryFn: () => guestsApi.list(eventId, status, page),
+    placeholderData: keepPreviousData,
   });
 }
 

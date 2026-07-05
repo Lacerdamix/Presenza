@@ -136,7 +136,6 @@ STATIC_URL = 'static/'
 # Built SPA (produced by `npm run build` in web/) served by WhiteNoise/SpaView.
 SPA_DIR = BASE_DIR / "web" / "dist"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [SPA_DIR / "assets"] if (SPA_DIR / "assets").exists() else []
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},

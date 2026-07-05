@@ -4,5 +4,11 @@ export interface ApiError {
 }
 
 export function isApiError(e: unknown): e is ApiError {
-  return typeof e === "object" && e !== null && "status" in e && "data" in e;
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    "status" in e &&
+    typeof (e as { status: unknown }).status === "number" &&
+    "data" in e
+  );
 }

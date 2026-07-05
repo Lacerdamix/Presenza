@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose *)",
+      "Bash(break)",
+      "Bash(python3 -c \"import whitenoise; print\\(whitenoise.__file__\\)\")",
+      "Bash(git -C /Users/LacerdaMix/GitHub/Presenza log --oneline -3 -- core/tests/test_spa.py)",
+      "Bash(git -C /Users/LacerdaMix/GitHub/Presenza show bb64f14 --stat)",
+      "Bash(git branch *)"
+    ]
+  }
+}
