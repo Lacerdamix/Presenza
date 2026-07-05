@@ -45,7 +45,7 @@ Rotas e responsabilidades:
   - Lista de convidados com filtro por status (`?status=`).
   - Adicionar convidado (nome, telefone) → recebe `invite_url`.
   - Por convidado: mostrar `invite_url` com botões **"copiar"** e **"WhatsApp"** (abre `https://wa.me/<phone>?text=<convite+link>`). *(Os 3 modos de envio do produto: link individual — aqui; link de grupo — compartilhar um link; disparo via API — plano pago futuro.)*
-  - Para convidados `registered`: botões **aprovar**/**rejeitar** (mostra a foto enviada). A mutação refaz a query da lista.
+  - Para convidados `registered`: botões **aprovar**/**rejeitar**. A mutação refaz a query da lista. *(Exibir a foto facial enviada ao anfitrião ficou fora deste plano — ver "Fora de escopo": exige rota de mídia autenticada para o dado biométrico. Hoje a aprovação é feita sem a foto.)*
 
 ## Superfície 2 — Cadastro do convidado (público, mobile-first)
 
@@ -140,8 +140,10 @@ web/src/
 
 ## Fora de escopo (planos futuros)
 
+- **Foto na aprovação + mídia autenticada** (follow-up prioritário): expor a foto no `GuestSerializer` + thumbnail no `GuestRow`, servida por uma rota de mídia **autenticada** (a foto facial é dado biométrico/LGPD — `/media/guest_photos/` hoje não tem auth nem é servida em prod). Foto e rota autenticada devem vir juntas, num plano próprio de backend+front.
 - Disparo automático via WhatsApp Cloud API (recurso pago) — plano separado.
 - Billing (por evento / mensal) — plano separado.
 - Sync/uso offline de dados (além do precache do app-shell).
 - Fallback de upload de arquivo quando a câmera é negada.
 - Migração de token para cookie httpOnly.
+- Polimento: `placeholderData`/`keepPreviousData` nas listas para evitar flicker do pager na troca de página.
